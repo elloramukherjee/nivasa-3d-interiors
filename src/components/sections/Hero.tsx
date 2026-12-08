@@ -25,20 +25,41 @@ function useHeroScene(sectionRef: React.RefObject<HTMLElement | null>, reduced: 
   useEffect(() => {
     if (reduced) return; // reduced motion: keep the still render
     const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-    if (nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2 || !canUseWebGL()) return;
+    if (nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2) return;
 
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     setQuality(coarse || window.innerWidth < 768 || (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "high");
 
+    // Start on the visitor's first interaction (mouse move, scroll, touch, key) once the page has
+    // loaded — not by itself. Building the scene is heavy main-thread work; deferring it keeps the
+    // first seconds responsive, and the poster render fills the hero until then.
     let idle = 0;
-    const start = () => {
-      const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
-      idle = ric(() => setState("loading"), { timeout: 2500 } as IdleRequestOptions);
+    let loaded = document.readyState === "complete";
+    let engaged = window.scrollY > 0;
+    let started = false;
+    const maybeStart = () => {
+      if (started || !loaded || !engaged) return;
+      started = true;
+      // Probing for WebGL creates a GL context (slow without a GPU), so it waits until now too.
+      if (!canUseWebGL()) return;
+      const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 50));
+      idle = ric(() => setState("loading"), { timeout: 600 } as IdleRequestOptions);
     };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
+    const onLoad = () => {
+      loaded = true;
+      maybeStart();
+    };
+    const engage = () => {
+      engaged = true;
+      maybeStart();
+    };
+    const events = ["pointermove", "pointerdown", "touchstart", "scroll", "wheel", "keydown"] as const;
+    events.forEach((ev) => window.addEventListener(ev, engage, { passive: true, once: true }));
+    if (!loaded) window.addEventListener("load", onLoad, { once: true });
+    maybeStart();
     return () => {
-      window.removeEventListener("load", start);
+      events.forEach((ev) => window.removeEventListener(ev, engage));
+      window.removeEventListener("load", onLoad);
       (window.cancelIdleCallback ?? window.clearTimeout)(idle);
     };
   }, [reduced]);

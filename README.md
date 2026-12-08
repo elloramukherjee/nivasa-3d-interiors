@@ -90,7 +90,13 @@ Lead statuses: `New`, `Contacted`, `Converted`, `Closed`.
 
 | | Performance | Accessibility | Best Practices | SEO |
 |---|---|---|---|---|
-| Mobile (3 runs) | 90–92 | 100 | 100 | 100 |
+| Mobile (3 runs) | 90–91 | 100 | 100 | 100 |
 | Desktop | 100 | 100 | 100 | 100 |
 
-Key choices: three.js loads only after the visitor engages and nears the 3D section; the contact form and Zod load as a separate chunk; the hero entrance is CSS, so the LCP text paints before hydration; fonts are self-hosted through `next/font`.
+Measured with the live 3D hero. On the same machine at the same time, the version before the 3D hero scored 90 on mobile, so the hero costs nothing measurable at load. Mobile scores depend on the machine's CPU: Lighthouse's simulated slow phone multiplies the host's speed.
+
+Key choices:
+- **Hero:** the poster render and CSS entrance paint first, so the LCP text shows before hydration. The live 3D scene loads only after the page has loaded and the visitor first interacts (mouse move, scroll, touch, key). It renders without shadows, at capped resolution, with smaller textures and at 30 fps, and pauses off screen. Reduced-motion, Save-Data and low-memory visitors keep the still image.
+- **3D section:** three.js loads only after the visitor engages and nears the section.
+- **Contact form:** the form and Zod load as a separate chunk.
+- **Fonts:** self-hosted through `next/font`.

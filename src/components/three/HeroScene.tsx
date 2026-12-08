@@ -27,6 +27,9 @@ export type HeroSceneProps = {
   onReady: () => void;
 };
 
+/** The hero runs at about 30 frames a second: the camera moves slowly, so 60 adds cost, not quality. */
+const HERO_FPS = 30;
+
 /**
  * The live villa behind the hero copy: the camera drifts on a slow arc around the lounge,
  * and the cursor tilts the view slightly. Not interactive otherwise (pointer-events: none),
@@ -34,10 +37,11 @@ export type HeroSceneProps = {
  */
 export default function HeroScene({ running, quality, onReady }: HeroSceneProps) {
   return (
+    // Lighter than the 3D section: no shadow maps, capped resolution, smaller textures, 30 fps.
     <Canvas
-      shadows
-      dpr={quality === "high" ? [1, 1.5] : [1, 1.2]}
-      frameloop={running ? "always" : "never"}
+      shadows={false}
+      dpr={quality === "high" ? [1, 1.25] : 1}
+      frameloop={running ? "demand" : "never"}
       camera={{ fov: 36, near: 0.1, far: 80, position: [2, 2.2, 7] }}
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       onCreated={({ gl }) => gl.setClearColor("#0E0D0B", 1)}
@@ -45,8 +49,8 @@ export default function HeroScene({ running, quality, onReady }: HeroSceneProps)
       aria-hidden="true"
     >
       <Suspense fallback={null}>
-        <MaterialsProvider quality={quality}>
-          <LightingRig mood={heroMood} practicalOn reduced={false} quality={quality} />
+        <MaterialsProvider quality="low">
+          <LightingRig mood={heroMood} practicalOn reduced={false} quality="low" />
           <FloorLayer />
           <WallsLayer foliage={heroMood.foliage} />
           <LandscapeOnly>
@@ -65,6 +69,7 @@ export default function HeroScene({ running, quality, onReady }: HeroSceneProps)
         </MaterialsProvider>
       </Suspense>
       <DriftCamera />
+      {running && <FrameCap fps={HERO_FPS} />}
     </Canvas>
   );
 }
@@ -76,6 +81,26 @@ export default function HeroScene({ running, quality, onReady }: HeroSceneProps)
 function LandscapeOnly({ children }: { children: React.ReactNode }) {
   const landscape = useThree((s) => s.size.width / Math.max(1, s.size.height) >= 1.1);
   return landscape ? <>{children}</> : null;
+}
+
+/** Requests a frame at a fixed rate (the canvas renders on demand). */
+function FrameCap({ fps }: { fps: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const step = 1000 / fps;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last >= step - 2) {
+        last = now;
+        invalidate();
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [fps, invalidate]);
+  return null;
 }
 
 /** Fires after a few rendered frames — once materials and shadows have compiled. */
