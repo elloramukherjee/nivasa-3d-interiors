@@ -5,9 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { Mood } from "@/data/experience";
-import { glow } from "./Furniture";
-import { useMats } from "./materials";
-import { skyUniforms } from "./Room";
+import { useMats, useSceneState } from "./materials";
 
 /**
  * Mood-driven lighting rig. Every value eases towards the selected mood so atmosphere
@@ -25,6 +23,7 @@ export function LightingRig({
   quality: "high" | "low";
 }) {
   const m = useMats();
+  const { glow, sky: skyUniforms } = useSceneState();
   const gl = useThree((s) => s.gl);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);

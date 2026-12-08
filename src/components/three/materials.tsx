@@ -91,8 +91,32 @@ export type SceneMaterials = ReturnType<typeof createMaterials>;
 
 const Ctx = createContext<SceneMaterials | null>(null);
 
+/**
+ * Per-canvas animated state (practical-light level, window-sky colours). Kept per canvas, not
+ * module-wide, so the hero scene and the 3D section can run different moods side by side.
+ */
+function createSceneState() {
+  return {
+    glow: { level: 0.5 },
+    sky: {
+      top: { value: new THREE.Color("#5f6e78") },
+      bottom: { value: new THREE.Color("#a7b2b3") },
+      foliage: { value: new THREE.Color("#1d241c") },
+    },
+  };
+}
+export type SceneState = ReturnType<typeof createSceneState>;
+const StateCtx = createContext<SceneState | null>(null);
+
+export function useSceneState() {
+  const s = useContext(StateCtx);
+  if (!s) throw new Error("useSceneState must be used inside <MaterialsProvider>");
+  return s;
+}
+
 export function MaterialsProvider({ quality, children }: { quality: "high" | "low"; children: ReactNode }) {
   const mats = useMemo(() => createMaterials(quality), [quality]);
+  const state = useMemo(createSceneState, []);
   useEffect(
     () => () => {
       // Free GPU memory when the canvas unmounts
@@ -103,7 +127,11 @@ export function MaterialsProvider({ quality, children }: { quality: "high" | "lo
     },
     [mats],
   );
-  return <Ctx.Provider value={mats}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={mats}>
+      <StateCtx.Provider value={state}>{children}</StateCtx.Provider>
+    </Ctx.Provider>
+  );
 }
 
 export function useMats() {

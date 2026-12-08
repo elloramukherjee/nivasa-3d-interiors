@@ -166,3 +166,38 @@ export const orbitLimits = {
   minDistance: 2.5,
   maxDistance: 38, // exploded view × portrait step-back
 };
+
+// ---------------------------------------------------------------- Hero scene
+/**
+ * Dusk lighting for the live hero scene: last warm light in the window, practicals on —
+ * the same moment as the hero render it replaces.
+ */
+export const heroMood: Mood = {
+  id: "midnight",
+  label: "Dusk",
+  note: "Hero",
+  sky: { top: "#2a2c3f", bottom: "#c98955" },
+  hemi: { sky: "#6b6f88", ground: "#1a1510", intensity: 0.55 },
+  sun: { color: "#ffa45c", intensity: 1.9, position: [-9, 2.6, 1.2] },
+  practical: 1.35,
+  exposure: 1.05,
+  foliage: "#121510",
+};
+
+/** Slow cinematic camera path for the hero: a drifting arc around the lounge. */
+export const heroCamera = {
+  target: [0, 0.85, -0.7] as Vec3,
+  radius: 7.4,
+  /** Polar angle from vertical (radians). Landscape: eye level, under the 3.2 m ceiling beams. */
+  polar: 1.31,
+  /** Portrait: a higher three-quarter view looking down into the room (beams hidden). */
+  polarPortrait: 1.02,
+  /** Azimuth sweeps between these (radians) over `period` seconds. */
+  azimuth: [-0.2, 0.95] as [number, number],
+  period: 46,
+  /** Gentle push in and out (± metres) on a different period, so the path never quite repeats. */
+  dolly: 0.7,
+  dollyPeriod: 29,
+  /** How far the cursor can tilt the view (radians). */
+  tilt: { azimuth: 0.14, polar: 0.07 },
+};

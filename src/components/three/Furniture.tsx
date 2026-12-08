@@ -4,13 +4,12 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { useMats } from "./materials";
-
-/** Shared practical-light level (0 → off). Written by the lighting rig, read by each fixture. */
-export const glow = { level: 0.5 };
+import { useMats, useSceneState } from "./materials";
 
 function PracticalLight({ base, ...props }: { base: number } & ThreeElements["pointLight"]) {
   const ref = useRef<THREE.PointLight>(null);
+  // Practical-light level (0 → off), written by the lighting rig.
+  const { glow } = useSceneState();
   useFrame(() => {
     if (ref.current) ref.current.intensity = base * glow.level;
   });

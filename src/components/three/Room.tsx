@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useMats } from "./materials";
+import { useMats, useSceneState } from "./materials";
 
 /**
  * Villa 01 architecture — a 7 m × 6 m living room drawn as a cutaway: walls are single-sided
@@ -170,14 +170,9 @@ function WindowWall({ foliage }: { foliage: string }) {
  * painted garden tree line. Sized and placed so it is only ever seen *through* the window —
  * nothing floats in the void around the cutaway. Colours are eased by the lighting rig.
  */
-export const skyUniforms = {
-  top: { value: new THREE.Color("#5f6e78") },
-  bottom: { value: new THREE.Color("#a7b2b3") },
-  foliage: { value: new THREE.Color("#1d241c") },
-};
-
 function WindowView({ foliage }: { foliage: string }) {
   const target = useMemo(() => new THREE.Color(), []);
+  const { sky: skyUniforms } = useSceneState();
   useFrame((_, dt) => {
     skyUniforms.foliage.value.lerp(target.set(foliage), 1 - Math.exp(-dt * 2.5));
   });
