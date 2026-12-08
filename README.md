@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NIVASA — Luxury 3D Interior Studio (demo)
 
-## Getting Started
+A cinematic single-page site for **NIVASA**, a *fictional* Bengaluru interior-architecture studio. It has an interactive 3D villa, honest concept-study content, an enquiry form backed by MongoDB Atlas, and a protected admin dashboard.
 
-First, run the development server:
+> **Demonstration brand.** Projects are labelled concept studies. There are no testimonials, client logos, awards, counts or prices. Contact details in `src/data/site.ts` are placeholders. Replace them with verified information before any real use.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Framework | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS 3, "Architectural Dusk" tokens (`tailwind.config.ts`, `globals.css`) |
+| Motion | Framer Motion, plus CSS keyframes for the hero entrance (paints before hydration) |
+| 3D | three.js, React Three Fiber 9, Drei 10, procedural textures (no model downloads) |
+| Backend | Route Handlers, MongoDB Atlas, Mongoose 9, Zod 4, bcryptjs, jose (JWT) |
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # then fill it in locally; never commit it
+npm run db:check                # verifies the Atlas connection (never prints secrets)
+npm run admin:setup             # interactive: sets the admin email + bcrypt password hash
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production: `npm run build && npm start`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment (`.env.local`, server-only)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | Atlas `mongodb+srv://` connection string |
+| `MONGODB_DB_NAME` | Database name (default `nivasa_db`) |
+| `MONGODB_DNS_SERVERS` | *Optional.* Only if you see `querySrv ECONNREFUSED`: DNS servers to use for the Atlas lookup |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` / `SESSION_SECRET` | Set by `npm run admin:setup`. The hash is stored base64-encoded because a bcrypt `$` breaks `.env` expansion |
+| `NEXT_PUBLIC_SITE_URL` | Public URL used for canonical, Open Graph, sitemap and robots. **Set this in production** |
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run lint` | ESLint (next/core-web-vitals) |
+| `npm run db:check` | Pings Atlas using `.env.local`; output never contains credentials |
+| `npm run admin:setup` | Hidden-input prompt that writes the admin email and bcrypt hash and generates `SESSION_SECRET` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/app/                 page, layout, robots, sitemap, icon, OG images
+src/app/api/leads        POST enquiry (validate → rate-limit → store)
+src/app/api/health       GET liveness + DB ping
+src/app/api/admin/*      login, logout, leads list, lead GET/PATCH
+src/app/admin            /admin dashboard, /admin/login
+src/middleware.ts        guards /admin/* and /api/admin/*
+src/components/sections  Hero, Experience (3D), Features, Projects, About, Proof, Packages, FAQ, Contact
+src/components/three     R3F scene: room, furniture, lighting, camera rig, hotspots
+src/lib/validation       shared Zod lead schema (client + server)
+src/lib/server           env, db, auth, session, rate-limit, request helpers, safe logging (server-only)
+src/models/Lead.ts       Mongoose model
+src/data/                all copy and content (edit here, not in components)
+scripts/                 db:check, admin:setup
+```
 
-## Deploy on Vercel
+## API
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Method | Route | Auth | Notes |
+|---|---|---|---|
+| POST | `/api/leads` | public | JSON only, ≤10 KB, honeypot, Zod, 5/15 min per client + 60/h site-wide → 201 / 422 / 429 / 503 |
+| GET | `/api/health` | public | `{ status, database }`; reveals no configuration |
+| POST | `/api/admin/login` | public | Same-origin only, 5/15 min per client + 30/15 min site-wide, generic errors |
+| POST | `/api/admin/logout` | session | Clears the cookie |
+| GET | `/api/admin/leads?page&limit&q&status` | session | Paginated (≤50), regex-escaped search, status counts |
+| GET / PATCH | `/api/admin/leads/[id]` | session | PATCH `{ status }` only (strict), same-origin |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Lead statuses: `New`, `Contacted`, `Converted`, `Closed`.
+
+## Security notes
+
+- Secrets are read only in `server-only` modules. A build-time scan found no secret or connection detail in any client file.
+- The admin session is an HS256 JWT in an `httpOnly`, `SameSite=Strict` cookie (`Secure` in production) that lasts 8 h. It's verified in middleware **and** in every handler.
+- State-changing admin requests require a same-origin `Origin` header.
+- Passwords are bcrypt (cost 12) and compared in constant time for the email; login errors are generic.
+- Rate limits live in MongoDB with a TTL, so they hold across instances. Client IPs are stored only as hashes.
+- **Deployment:** per-client limits trust platform IP headers (`x-vercel-forwarded-for`, `cf-connecting-ip`, `x-real-ip`) and then `X-Forwarded-For`. Run behind a platform or proxy that sets them; the site-wide ceilings cap abuse either way. In Atlas → Network Access, allow your host's egress IPs rather than `0.0.0.0/0` where the platform allows it.
+- Server logs never include request bodies, and error messages are scrubbed of connection strings.
+
+## Performance (Lighthouse 12, production build, localhost)
+
+| | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|
+| Mobile (3 runs) | 90–92 | 100 | 100 | 100 |
+| Desktop | 100 | 100 | 100 | 100 |
+
+Key choices: three.js loads only after the visitor engages and nears the 3D section; the contact form and Zod load as a separate chunk; the hero entrance is CSS, so the LCP text paints before hydration; fonts are self-hosted through `next/font`.
