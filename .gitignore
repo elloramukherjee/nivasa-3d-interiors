@@ -36,3 +36,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Source documents (PRD, research, design export) — kept local, not published
+/nivasa_3d_interiors_prd.pdf
+/User Truth Synthesis_ NIVASA 3D Luxury Interior Studio (Health & Nutrition App).pdf
+/stitch_nivasa_cinematic_3d_experience.zip
