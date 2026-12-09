@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { fabrics, heroCamera, heroMood } from "@/data/experience";
@@ -36,12 +36,16 @@ const HERO_FPS = 30;
  * so the hero's links and the page scroll are never captured.
  */
 export default function HeroScene({ running, quality, onReady }: HeroSceneProps) {
+  // No frame is drawn until every shader has compiled in the background (see <Precompile>);
+  // drawing first would make the browser wait for the GPU compiler on the main thread.
+  const [compiled, setCompiled] = useState(false);
+  const live = running && compiled;
   return (
     // Lighter than the 3D section: no shadow maps, capped resolution, smaller textures, 30 fps.
     <Canvas
       shadows={false}
       dpr={quality === "high" ? [1, 1.25] : 1}
-      frameloop={running ? "demand" : "never"}
+      frameloop={live ? "demand" : "never"}
       camera={{ fov: 36, near: 0.1, far: 80, position: [2, 2.2, 7] }}
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       onCreated={({ gl }) => gl.setClearColor("#0E0D0B", 1)}
@@ -66,10 +70,11 @@ export default function HeroScene({ running, quality, onReady }: HeroSceneProps)
           <OliveTree reduced={false} />
           <SnakePlant />
           <ReadySignal onReady={onReady} />
+          <Precompile onDone={() => setCompiled(true)} />
         </MaterialsProvider>
       </Suspense>
       <DriftCamera />
-      {running && <FrameCap fps={HERO_FPS} />}
+      {live && <FrameCap fps={HERO_FPS} />}
     </Canvas>
   );
 }
@@ -81,6 +86,31 @@ export default function HeroScene({ running, quality, onReady }: HeroSceneProps)
 function LandscapeOnly({ children }: { children: React.ReactNode }) {
   const landscape = useThree((s) => s.size.width / Math.max(1, s.size.height) >= 1.1);
   return landscape ? <>{children}</> : null;
+}
+
+/**
+ * Compiles every material's shaders before the first frame, without blocking the page: three's
+ * compileAsync uses KHR_parallel_shader_compile, so the GPU driver compiles in the background and
+ * the main thread only polls for completion. (A plain first render waits for each program to link,
+ * which was the single biggest block of main-thread time on page load.) Runs after the room and
+ * the environment map have mounted, so the compiled programs match what the first frame needs.
+ */
+function Precompile({ onDone }: { onDone: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    let alive = true;
+    const finish = () => alive && done.current();
+    // If anything goes wrong, fall back to compiling on the first frame as before.
+    gl.compileAsync(scene, camera).then(finish, finish);
+    return () => {
+      alive = false;
+    };
+  }, [gl, scene, camera]);
+  return null;
 }
 
 /** Requests a frame at a fixed rate (the canvas renders on demand). */

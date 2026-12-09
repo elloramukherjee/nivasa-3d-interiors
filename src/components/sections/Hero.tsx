@@ -8,7 +8,7 @@ import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { hero } from "@/data/content";
 import { ease } from "@/lib/motion";
-import { ThreeErrorBoundary, canUseWebGL } from "@/components/three/ThreeErrorBoundary";
+import { ThreeErrorBoundary } from "@/components/three/ThreeErrorBoundary";
 
 // Live 3D villa behind the copy. Client-only, and loaded after the page itself has loaded,
 // so the poster render stays the first paint (and the LCP stays the hero text).
@@ -38,8 +38,8 @@ function useHeroScene(sectionRef: React.RefObject<HTMLElement | null>, reduced: 
     const maybeStart = () => {
       if (started || !loaded) return;
       started = true;
-      // Probing for WebGL creates a GL context (slow without a GPU), so it waits until now too.
-      if (!canUseWebGL()) return;
+      // No separate WebGL probe: creating a test context costs as much as the real one. If the
+      // scene's context fails, <ThreeErrorBoundary> catches it and the poster simply stays.
       const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 50));
       idle = ric(() => setState("loading"), { timeout: 600 } as IdleRequestOptions);
     };
