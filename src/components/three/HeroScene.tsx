@@ -147,7 +147,7 @@ function DriftCamera() {
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1); // no jump after the loop was paused
-    time.current += dt;
+    time.current += dt * heroCamera.speed;
     const t = time.current;
     const k = 1 - Math.exp(-dt * 1.8);
     tilt.current.x += (pointer.current.x - tilt.current.x) * k;

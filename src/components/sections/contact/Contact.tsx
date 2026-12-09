@@ -32,7 +32,7 @@ export function Contact() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative overflow-hidden border-t border-champagne-brass/15 bg-surface-low py-24 md:py-36"
+      className="relative overflow-hidden border-t border-champagne-brass/15 bg-surface-low py-14 md:py-16"
     >
       <div
         aria-hidden="true"

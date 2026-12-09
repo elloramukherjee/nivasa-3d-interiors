@@ -22,7 +22,7 @@ export function Faq() {
   const inView = { initial: "hidden", whileInView: "visible", viewport: { once: true, margin: "-10% 0px" } } as const;
 
   return (
-    <section id="faq" aria-labelledby="faq-heading" data-nav-section="services" className="relative border-t border-champagne-brass/15 bg-obsidian py-24 md:py-36">
+    <section id="faq" aria-labelledby="faq-heading" data-nav-section="services" className="relative border-t border-champagne-brass/15 bg-obsidian py-14 md:py-16">
       <div className="px-safe mx-auto grid max-w-frame gap-gutter-xl md:grid-cols-12">
         <motion.div {...inView} variants={rise} className="md:col-span-4">
           <div className="mb-gutter-lg flex items-center gap-gutter-md">

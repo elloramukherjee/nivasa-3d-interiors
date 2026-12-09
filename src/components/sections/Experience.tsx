@@ -129,7 +129,7 @@ export function Experience() {
   const material = materials.find((m) => m.id === activeMaterial) ?? null;
 
   return (
-    <section id="experience" aria-labelledby="experience-heading" className="relative bg-obsidian pt-24 md:pt-36">
+    <section id="experience" aria-labelledby="experience-heading" className="relative bg-obsidian pt-14 md:pt-16">
       {/* Header — real HTML text so the experience is indexable (PRD NFR SEO) */}
       <motion.div
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}

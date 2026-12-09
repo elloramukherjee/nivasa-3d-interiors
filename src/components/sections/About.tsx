@@ -34,7 +34,7 @@ export function About() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative overflow-hidden border-t border-champagne-brass/15 bg-surface-low py-24 md:py-36"
+      className="relative overflow-hidden border-t border-champagne-brass/15 bg-surface-low py-14 md:py-16"
     >
       <div className="px-safe mx-auto max-w-frame">
         {/* Manifesto */}

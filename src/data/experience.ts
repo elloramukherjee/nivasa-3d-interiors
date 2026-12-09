@@ -195,6 +195,8 @@ export const heroCamera = {
   /** Azimuth sweeps between these (radians) over `period` seconds. */
   azimuth: [-0.2, 0.95] as [number, number],
   period: 46,
+  /** Playback speed of the whole camera path (1 = original timing). */
+  speed: 1.2,
   /** Gentle push in and out (± metres) on a different period, so the path never quite repeats. */
   dolly: 0.7,
   dollyPeriod: 29,

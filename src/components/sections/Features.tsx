@@ -45,7 +45,7 @@ export function Features() {
   };
 
   return (
-    <section id="features" aria-labelledby="features-heading" className="relative bg-obsidian py-24 md:py-36">
+    <section id="features" aria-labelledby="features-heading" className="relative bg-obsidian py-14 md:py-16">
       <div className="px-safe mx-auto max-w-frame">
         {/* Header */}
         <motion.div

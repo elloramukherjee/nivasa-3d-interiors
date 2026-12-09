@@ -24,7 +24,7 @@ export function Packages() {
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="relative overflow-hidden border-t border-champagne-brass/15 bg-surface-low py-24 md:py-36"
+      className="relative overflow-hidden border-t border-champagne-brass/15 bg-surface-low py-14 md:py-16"
     >
       {/* Warm glow behind the featured package */}
       <div

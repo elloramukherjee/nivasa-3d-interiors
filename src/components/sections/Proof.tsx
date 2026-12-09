@@ -20,7 +20,7 @@ export function Proof() {
   const inView = { initial: "hidden", whileInView: "visible", viewport: { once: true, margin: "-12% 0px" } } as const;
 
   return (
-    <section aria-labelledby="proof-heading" data-nav-section="about" className="relative border-t border-champagne-brass/15 bg-obsidian py-24 md:py-36">
+    <section aria-labelledby="proof-heading" data-nav-section="about" className="relative border-t border-champagne-brass/15 bg-obsidian py-14 md:py-16">
       <div className="px-safe mx-auto max-w-frame">
         <div className="grid gap-gutter-xl md:grid-cols-12">
           <motion.div {...inView} variants={rise} className="md:col-span-5">

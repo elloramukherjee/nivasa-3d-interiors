@@ -30,15 +30,13 @@ function useHeroScene(sectionRef: React.RefObject<HTMLElement | null>, reduced: 
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     setQuality(coarse || window.innerWidth < 768 || (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "high");
 
-    // Start on the visitor's first interaction (mouse move, scroll, touch, key) once the page has
-    // loaded — not by itself. Building the scene is heavy main-thread work; deferring it keeps the
-    // first seconds responsive, and the poster render fills the hero until then.
+    // Start as soon as the page has loaded (at the next idle moment), so the scene plays without
+    // any interaction. The poster render and headline still paint first.
     let idle = 0;
     let loaded = document.readyState === "complete";
-    let engaged = window.scrollY > 0;
     let started = false;
     const maybeStart = () => {
-      if (started || !loaded || !engaged) return;
+      if (started || !loaded) return;
       started = true;
       // Probing for WebGL creates a GL context (slow without a GPU), so it waits until now too.
       if (!canUseWebGL()) return;
@@ -49,16 +47,9 @@ function useHeroScene(sectionRef: React.RefObject<HTMLElement | null>, reduced: 
       loaded = true;
       maybeStart();
     };
-    const engage = () => {
-      engaged = true;
-      maybeStart();
-    };
-    const events = ["pointermove", "pointerdown", "touchstart", "scroll", "wheel", "keydown"] as const;
-    events.forEach((ev) => window.addEventListener(ev, engage, { passive: true, once: true }));
     if (!loaded) window.addEventListener("load", onLoad, { once: true });
     maybeStart();
     return () => {
-      events.forEach((ev) => window.removeEventListener(ev, engage));
       window.removeEventListener("load", onLoad);
       (window.cancelIdleCallback ?? window.clearTimeout)(idle);
     };
